@@ -54,7 +54,8 @@ Spring Boot backend sistemi geliştirilecektir.
 #### Onay Zinciri
  
 - **Kısa süreli Annual Leave (≤3 gün) / Casual Leave:** `DRAFT` → `PENDING_MANAGER` → `APPROVED` (Manager reddederse `DECLINED`)
-- **Uzun süreli Annual Leave (>3 gün) / Maternity Leave:** `DRAFT` → `PENDING_MANAGER` → `PENDING_HR` → `APPROVED` (Manager veya HR reddederse `DECLINED`)
+- **Uzun süreli Annual Leave (>3 gün):** `DRAFT` → `PENDING_MANAGER` → `PENDING_HR` → `APPROVED` (Manager veya HR reddederse `DECLINED`)
+- **Maternity Leave:** `DRAFT` → `PENDING_HR` → `PENDING_ADMIN` → `APPROVED` (HR veya Company Admin  reddederse `DECLINED`)
 - **Sick Leave:** `DRAFT` → `PENDING_HR` (Manager atlanır) → `APPROVED` (HR reddederse `DECLINED`)
 - **Administrative Leave:** `DRAFT` → submit edildiği an `APPROVED` (sadece Manager/Company Admin oluşturabilir, ekstra onay adımı yok)
 ### 4.2 Expense Request (Masraf Talebi)
@@ -112,4 +113,24 @@ Spring Boot backend sistemi geliştirilecektir.
  
 - **LOW maliyet:** `DRAFT` → `PENDING_MANAGER` → `APPROVED` (reddedilirse `DECLINED`)
 - **HIGH maliyet:** `DRAFT` → `PENDING_MANAGER` → `PENDING_IT_ADMIN` → `APPROVED` (Manager veya IT Admin reddederse `DECLINED`)
+
+
+## 5. Genel Statü Akışı 
+  
+| Status | Açıklama |
+|---|---|
+| DRAFT | Talep oluşturuldu, henüz submit edilmedi. Kullanıcı bu aşamada alanları düzenleyebilir. |
+| PENDING_MANAGER | Submit edildi, Manager onayı bekliyor. |
+| PENDING_HR | HR Specialist onayı bekliyor (Manager onayından sonra, ya da bazı akışlarda doğrudan). |
+| PENDING_ADMIN | Company Admin onayı bekliyor (yalnızca Maternity Leave'de, HR'dan sonra). |
+| PENDING_FINANCE | Finance Approver onayı bekliyor (Manager onayından sonra). |
+| PENDING_IT_ADMIN | IT Admin onayı bekliyor (Manager onayından sonra). |
+| APPROVED | Süreç tamamlandı, talep onaylandı. (Terminal statü) |
+| DECLINED | Herhangi bir aşamada reddedildi, açıklama zorunlu. (Terminal statü, süreç kilitlenir) |
+ 
+**Genel yaşam döngüsü mantığı:**
+1. Kullanıcı talebi oluşturur → `DRAFT` (bu aşamada kaydedilebilir, düzenlenebilir, henüz kimseye görünmez)
+2. Kullanıcı **submit** eder → talebin türüne/alt türüne göre 4.1-4.3'teki ilgili akış devreye girer, ilk `PENDING_*` statüsüne geçilir (Administrative Leave istisnası: submit anında direkt `APPROVED`)
+3. Her `PENDING_*` aşamasında yetkili kişi ya onaylar (bir sonraki `PENDING_*` statüsüne ya da `APPROVED`'a geçilir) ya da reddeder (`DECLINED`, süreç orada biter)
+4. `APPROVED` ve `DECLINED` **terminal statülerdir** — bu noktadan sonra talep değişmez 
  
