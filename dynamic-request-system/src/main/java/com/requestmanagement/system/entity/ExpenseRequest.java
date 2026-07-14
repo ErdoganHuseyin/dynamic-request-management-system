@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "expense_request")
+@Table(name = "expense_requests")
 @DiscriminatorValue("EXPENSE")
 @Getter
 @Setter

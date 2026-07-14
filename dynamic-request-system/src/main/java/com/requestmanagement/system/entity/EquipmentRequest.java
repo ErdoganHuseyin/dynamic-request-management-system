@@ -11,7 +11,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(name = "equipment_request")
+@Table(name = "equipment_requests")
 @DiscriminatorValue("EQUIPMENT")
 @Getter
 @Setter
@@ -25,7 +25,7 @@ public class EquipmentRequest extends Request{
     private ItemType itemType;
 
     @NotNull
-    @Enumerated
+    @Enumerated(EnumType.STRING)
     @Column(name = "cost_category",nullable = false,length = 10)
     private CostCategory costCategory;
 

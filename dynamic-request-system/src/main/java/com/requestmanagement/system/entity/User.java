@@ -20,7 +20,7 @@ import java.util.Set;
 public class User{
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
 
     @NotBlank
@@ -30,7 +30,7 @@ public class User{
 
     @NotBlank
     @Size(min = 2,max = 50,message = "soyisim 2 ile 50 karakter arasında olmalıdır")
-    @Column(name = "lastName",nullable = false,length = 50)
+    @Column(name = "last_name",nullable = false,length = 50)
     private String lastName;
 
     @NotBlank

@@ -19,19 +19,19 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @NoArgsConstructor
 
-public class Request {
+public abstract class Request {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
-    @Column(name = "request_type",insertable = false,unique = false,nullable = false)
+    @Column(name = "request_type",insertable = false,nullable = false)
     @Enumerated(EnumType.STRING)
     private RequestType requestType;
 
     @Column(nullable = false,length = 30)
     @Enumerated(EnumType.STRING)
-    private RequestStatus requestStatus;
+    private RequestStatus status;
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "requester_id",nullable = false)
@@ -49,6 +49,6 @@ public class Request {
     private LocalDateTime submittedAt;
 
     @Version
-    private int version;
+    private Long version;
 
 }

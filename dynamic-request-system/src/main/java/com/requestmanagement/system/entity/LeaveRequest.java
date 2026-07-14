@@ -2,6 +2,7 @@ package com.requestmanagement.system.entity;
 
 import com.requestmanagement.system.entity.enums.LeaveType;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
 
@@ -33,7 +34,7 @@ public class LeaveRequest extends Request{
 
     @Column(name = "total_days",nullable = false)
     private Integer totalDays;
-
+    @NotBlank
     @Column(length = 1000)
     private String description;
 }

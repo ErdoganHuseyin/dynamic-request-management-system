@@ -17,7 +17,7 @@ import java.time.LocalDateTime;
 public class RequestApproval {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private int id;
+    private Long id;
 
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
@@ -33,7 +33,7 @@ public class RequestApproval {
     private ApprovalAction action;
 
 
-    @Column(nullable = false)
+    @Column(name ="sequence_no", nullable = false)
     private Integer sequence;
 
     @Column(length = 1000)
