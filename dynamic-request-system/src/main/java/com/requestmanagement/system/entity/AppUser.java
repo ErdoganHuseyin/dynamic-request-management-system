@@ -3,7 +3,6 @@ package com.requestmanagement.system.entity;
 import com.requestmanagement.system.entity.enums.RoleName;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.*;
 
@@ -17,7 +16,7 @@ import java.util.Set;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class User{
+public class AppUser {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -59,6 +58,6 @@ public class User{
 
         return roles.stream()
 
-                .anyMatch(r -> r.getName().equals(roleName.name()));
+                .anyMatch(r -> r.getName() == roleName);
     }
 }

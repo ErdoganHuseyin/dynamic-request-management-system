@@ -3,12 +3,13 @@ package com.requestmanagement.system.entity;
 import com.requestmanagement.system.entity.enums.RequestStatus;
 import com.requestmanagement.system.entity.enums.RequestType;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity
 @Table(name = "requests")
@@ -18,14 +19,13 @@ import java.time.LocalDateTime;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
-
 public abstract class Request {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "request_type",insertable = false,nullable = false)
+    @Column(name = "request_type",insertable = false,nullable = false,updatable = false)
     @Enumerated(EnumType.STRING)
     private RequestType requestType;
 
@@ -35,7 +35,7 @@ public abstract class Request {
 
     @ManyToOne(fetch = FetchType.LAZY,optional = false)
     @JoinColumn(name = "requester_id",nullable = false)
-    private User requester;
+    private AppUser requester;
 
     @CreationTimestamp
     @Column(name = "created_at",updatable = false)
@@ -50,5 +50,9 @@ public abstract class Request {
 
     @Version
     private Long version;
+
+    @OneToMany(mappedBy = "request", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sequence ASC")
+    private List<ApprovalStep> approvalSteps = new ArrayList<>();
 
 }

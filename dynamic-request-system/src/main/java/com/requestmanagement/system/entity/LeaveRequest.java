@@ -35,6 +35,6 @@ public class LeaveRequest extends Request{
     @Column(name = "total_days",nullable = false)
     private Integer totalDays;
     @NotBlank
-    @Column(length = 1000)
+    @Column(nullable = false, length = 1000)
     private String description;
 }

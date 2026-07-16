@@ -2,15 +2,10 @@ package com.requestmanagement.system.entity.enums;
 
 public enum RequestStatus {
     DRAFT,
-    PENDING_MANAGER,
-    PENDING_HR,
-    PENDING_ADMIN,
-    PENDING_FINANCE,
-    PENDING_IT_ADMIN,
+    IN_APPROVAL,
     APPROVED,
-    DECLINED;
-
+    REJECTED;
     public boolean isTerminal(){
-        return this == APPROVED || this == DECLINED;
+        return this == APPROVED || this == REJECTED;
     }
 }

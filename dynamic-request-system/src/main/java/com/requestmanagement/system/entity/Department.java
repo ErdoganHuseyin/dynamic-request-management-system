@@ -23,9 +23,9 @@ public class Department {
     private String name;
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "manager_id")
-    private User manager;
+    private AppUser manager;
 
     @OneToMany(mappedBy = "department")
     @Builder.Default
-    private Set<User> employees = new HashSet<>();
+    private Set<AppUser> employees = new HashSet<>();
 }

@@ -1,5 +1,6 @@
 package com.requestmanagement.system.entity;
 
+import com.requestmanagement.system.entity.enums.RoleName;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
@@ -15,8 +16,8 @@ public class Role {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    @NotBlank
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false,unique = true,length = 50)
-    private String name;
+    private RoleName name;
 
 }
