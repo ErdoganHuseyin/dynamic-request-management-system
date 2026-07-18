@@ -43,7 +43,7 @@ public class AppUser {
     @JoinColumn(name = "department_id")
     private Department department;
 
-    @Column(nullable = false)
+    @Column(name = "active", nullable = false)
     @Builder.Default
     private Boolean active = true;
 
