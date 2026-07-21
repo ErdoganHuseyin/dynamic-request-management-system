@@ -1,6 +1,8 @@
 package com.requestmanagement.system.service.impl;
 
 import com.requestmanagement.system.dto.request.ExpenseRequestCreateDto;
+import com.requestmanagement.system.dto.response.ApprovalStepResponseDto;
+import com.requestmanagement.system.dto.response.ExpenseRequestResponseDto;
 import com.requestmanagement.system.entity.AppUser;
 import com.requestmanagement.system.entity.ApprovalStep;
 import com.requestmanagement.system.entity.ExpenseRequest;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -91,5 +94,43 @@ public class ExpenseRequestServiceImpl implements ExpenseRequestService {
 
         return expenseRequestRepository.save(request);
 
+    }
+
+
+    private ExpenseRequestResponseDto toResponseDto(ExpenseRequest request){
+        List<ApprovalStepResponseDto> steps = request.getApprovalSteps().stream()
+                .map(step -> new ApprovalStepResponseDto( step.getSequence(),
+                        step.getRequiredRole(),
+                        step.getStatus(),
+                        step.getAssignedApprover() != null ? step.getAssignedApprover().getFirstName() + " " + step.getAssignedApprover().getLastName() : null,
+                        step.getComment(),
+                        step.getActedAt())).toList();
+
+
+        return new ExpenseRequestResponseDto(
+                request.getId(),
+                request.getCategory(),
+                request.getAmount(),
+                request.getReceiptDate(),
+                request.getInvoiceNumber(),
+                request.getDescription(),
+                request.getStatus(),
+                request.getRequester().getFirstName() + " " + request.getRequester().getLastName(),
+                request.getSubmittedAt(),
+                steps
+        );
+    }
+
+    @Override
+    public ExpenseRequestResponseDto getById(Long id) {
+        ExpenseRequest request = expenseRequestRepository.findById(id).
+                orElseThrow(() -> new IllegalArgumentException("Talep bulunamadı: " + id));
+        return  toResponseDto(request);
+    }
+
+    @Override
+    public List<ExpenseRequestResponseDto> getMyRequests(AppUser requester) {
+        return expenseRequestRepository.findByRequester(requester).stream()
+                .map(request ->this.toResponseDto(request)).toList();
     }
 }

@@ -1,6 +1,8 @@
 package com.requestmanagement.system.service.impl;
 
 import com.requestmanagement.system.dto.request.LeaveRequestCreateDto;
+import com.requestmanagement.system.dto.response.ApprovalStepResponseDto;
+import com.requestmanagement.system.dto.response.LeaveRequestResponseDto;
 import com.requestmanagement.system.entity.AppUser;
 import com.requestmanagement.system.entity.ApprovalStep;
 import com.requestmanagement.system.entity.LeaveRequest;
@@ -19,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class LeaveRequestServiceImpl implements LeaveRequestService {
@@ -93,5 +97,41 @@ LeaveRequest request = leaveRequestRepository.findById(requestId)
     }
 
 
+    private LeaveRequestResponseDto toResponseDto(LeaveRequest request){
+        List<ApprovalStepResponseDto> steps = request.getApprovalSteps().stream()
+                .map(step -> new ApprovalStepResponseDto( step.getSequence(),
+                step.getRequiredRole(),
+                step.getStatus(),
+                step.getAssignedApprover() != null ? step.getAssignedApprover().getFirstName() + " " + step.getAssignedApprover().getLastName() : null,
+                step.getComment(),
+                step.getActedAt())).toList();
 
+
+        return new LeaveRequestResponseDto(
+                request.getId(),
+                request.getLeaveType(),
+                request.getStartDate(),
+                request.getEndDate(),
+                request.getTotalDays(),
+                request.getDescription(),
+                request.getStatus(),
+                request.getRequester().getFirstName() + " " + request.getRequester().getLastName(),
+                request.getSubmittedAt(),
+                steps
+        );
+    }
+
+
+    @Override
+    public List<LeaveRequestResponseDto> getMyRequests(AppUser requester) {
+   return leaveRequestRepository.findByRequester(requester).stream()
+           .map(request -> this.toResponseDto(request)).toList();
+    }
+
+    @Override
+    public LeaveRequestResponseDto getById(Long id) {
+        LeaveRequest request = leaveRequestRepository.findById(id)
+                .orElseThrow(()-> new IllegalArgumentException("Talep bulunamadı: " +id));
+        return toResponseDto(request);
+    }
 }
