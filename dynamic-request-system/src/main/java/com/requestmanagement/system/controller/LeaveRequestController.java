@@ -2,12 +2,10 @@ package com.requestmanagement.system.controller;
 
 import com.requestmanagement.system.dto.request.LeaveRequestCreateDto;
 import com.requestmanagement.system.dto.response.LeaveRequestResponseDto;
-import com.requestmanagement.system.entity.AppUser;
-import com.requestmanagement.system.entity.LeaveRequest;
-import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.service.LeaveRequestService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Controller;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,29 +15,31 @@ import java.util.List;
 @RequiredArgsConstructor
 public class LeaveRequestController {
     private final LeaveRequestService leaveRequestService;
-    private final AppUserRepository appUserRepository;
+
 
     @PostMapping
-    public LeaveRequest createDraft(@RequestBody LeaveRequestCreateDto dto, @RequestParam Long requesterId) {
-        AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı Bulunamadı"));
-        return leaveRequestService.createDraft(dto, requester);
+
+
+    public ResponseEntity<LeaveRequestResponseDto> createDraft(@RequestBody LeaveRequestCreateDto dto, @RequestParam Long requesterId) {
+        LeaveRequestResponseDto result = leaveRequestService.createDraft(dto, requesterId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @PostMapping("/{id}/submit")
-    public LeaveRequest submit(@PathVariable Long id) {
-        return leaveRequestService.submit(id);
+    public ResponseEntity<LeaveRequestResponseDto> submit(@PathVariable Long id, @RequestParam Long requesterId) {
+
+        LeaveRequestResponseDto result = leaveRequestService.submit(id,requesterId);
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/{id}")
-    public LeaveRequestResponseDto getById(@PathVariable Long id) {
-        return leaveRequestService.getById(id);
+    public ResponseEntity<LeaveRequestResponseDto> getById(@PathVariable Long id) {
+
+        return ResponseEntity.ok(leaveRequestService.getById(id));
     }
 
     @GetMapping
-    public List<LeaveRequestResponseDto> getMyRequests(@RequestParam Long requesterId) {
-        AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı Bulunamadı"));
-        return leaveRequestService.getMyRequests(requester);
+    public ResponseEntity<List<LeaveRequestResponseDto>> getMyRequests(@RequestParam Long requesterId) {
+        return ResponseEntity.ok(leaveRequestService.getMyRequests(requesterId));
     }
 }

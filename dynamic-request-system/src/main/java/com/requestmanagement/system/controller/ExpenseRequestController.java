@@ -2,12 +2,10 @@ package com.requestmanagement.system.controller;
 
 import com.requestmanagement.system.dto.request.ExpenseRequestCreateDto;
 import com.requestmanagement.system.dto.response.ExpenseRequestResponseDto;
-import com.requestmanagement.system.entity.AppUser;
-import com.requestmanagement.system.entity.ExpenseRequest;
-import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.service.ExpenseRequestService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Controller;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,30 +15,28 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ExpenseRequestController {
     private final ExpenseRequestService expenseRequestService;
-    private final AppUserRepository appUserRepository;
+
 
     @PostMapping
-    public ExpenseRequest createDraft(@RequestBody ExpenseRequestCreateDto dto, @RequestParam Long requesterId) {
-        AppUser requester = appUserRepository.findById(requesterId).
-                orElseThrow(() -> new IllegalArgumentException("Kullanıcı Bulunamadı"));
-        return expenseRequestService.createDraft(dto, requester);
+    public ResponseEntity<ExpenseRequestResponseDto> createDraft(@RequestBody ExpenseRequestCreateDto dto, @RequestParam Long requesterId) {
+        ExpenseRequestResponseDto result = expenseRequestService.createDraft(dto, requesterId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @PostMapping("/{id}/submit")
-    public ExpenseRequest submit(@PathVariable Long id) {
-        return expenseRequestService.submit(id);
+    public ResponseEntity<ExpenseRequestResponseDto> submit(@PathVariable Long id,@RequestParam Long requesterId) {
+        ExpenseRequestResponseDto result = expenseRequestService.submit(id,requesterId);
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/{id}")
-    public ExpenseRequestResponseDto getById(@PathVariable Long id) {
-        return expenseRequestService.getById(id);
+    public  ResponseEntity<ExpenseRequestResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(expenseRequestService.getById(id));
     }
 
     @GetMapping
-    public List<ExpenseRequestResponseDto> getMyRequests(@RequestParam Long requesterId) {
-        AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı Bulunamadı"));
-        return expenseRequestService.getMyRequests(requester);
+    public ResponseEntity<List<ExpenseRequestResponseDto>> getMyRequests(@RequestParam Long requesterId) {
+        return ResponseEntity.ok(expenseRequestService.getMyRequests(requesterId));
     }
 
 

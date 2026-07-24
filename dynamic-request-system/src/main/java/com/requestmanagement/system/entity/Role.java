@@ -2,7 +2,6 @@ package com.requestmanagement.system.entity;
 
 import com.requestmanagement.system.entity.enums.RoleName;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
 @Entity

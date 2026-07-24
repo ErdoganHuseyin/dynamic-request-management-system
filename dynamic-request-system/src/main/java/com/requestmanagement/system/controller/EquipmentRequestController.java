@@ -2,12 +2,10 @@ package com.requestmanagement.system.controller;
 
 import com.requestmanagement.system.dto.request.EquipmentRequestCreateDto;
 import com.requestmanagement.system.dto.response.EquipmentRequestResponseDto;
-import com.requestmanagement.system.entity.AppUser;
-import com.requestmanagement.system.entity.EquipmentRequest;
-import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.service.EquipmentRequestService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Controller;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,28 +15,27 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EquipmentRequestController {
     private final EquipmentRequestService equipmentRequestService;
-    private final AppUserRepository appUserRepository;
 
     @PostMapping
-    public EquipmentRequest createDraft(@RequestBody EquipmentRequestCreateDto dto, @RequestParam Long requesterId) {
-        AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı Bulunamadı"));
-        return equipmentRequestService.createDraft(dto, requester);
+    public ResponseEntity<EquipmentRequestResponseDto> createDraft(@RequestBody EquipmentRequestCreateDto dto, @RequestParam Long requesterId) {
+
+        EquipmentRequestResponseDto result = equipmentRequestService.createDraft(dto, requesterId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @PostMapping("/{id}/submit")
-    public EquipmentRequest submit(@PathVariable Long id) {
-        return equipmentRequestService.submit(id);
+    public ResponseEntity<EquipmentRequestResponseDto> submit(@PathVariable Long id,@RequestParam Long requesterId) {
+        EquipmentRequestResponseDto result = equipmentRequestService.submit(id,requesterId);
+        return ResponseEntity.ok(result);
     }
 
     @GetMapping("/{id}")
-    public EquipmentRequestResponseDto getById(@PathVariable Long id) {
-        return equipmentRequestService.getById(id);
+    public ResponseEntity<EquipmentRequestResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(equipmentRequestService.getById(id));
     }
 @GetMapping
-    public List<EquipmentRequestResponseDto> getMyRequests(@RequestParam Long requesterId) {
-        AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı Bulunamadı"));
-        return equipmentRequestService.getMyRequests(requester);
+    public ResponseEntity<List<EquipmentRequestResponseDto>> getMyRequests(@RequestParam Long requesterId) {
+
+        return ResponseEntity.ok(equipmentRequestService.getMyRequests(requesterId));
     }
 }
