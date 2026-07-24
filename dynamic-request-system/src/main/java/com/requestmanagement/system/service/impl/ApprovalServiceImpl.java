@@ -8,6 +8,7 @@ import com.requestmanagement.system.entity.Request;
 import com.requestmanagement.system.entity.enums.ApprovalStepStatus;
 import com.requestmanagement.system.entity.enums.RequestStatus;
 import com.requestmanagement.system.entity.enums.RoleName;
+import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.repository.ApprovalStepRepository;
 import com.requestmanagement.system.service.ApprovalService;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +22,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ApprovalServiceImpl implements ApprovalService {
     private final ApprovalStepRepository approvalStepRepository;
+    private final AppUserRepository appUserRepository;
 
     private ApprovalStep getPendingStepAndValidate(Long stepId, AppUser approver) {
         ApprovalStep step = approvalStepRepository.findById(stepId)
@@ -36,7 +38,10 @@ public class ApprovalServiceImpl implements ApprovalService {
 
     @Override
     @Transactional
-    public void rejectStep(Long stepId, AppUser approver, ApprovalActionDto dto) {
+    public void rejectStep(Long stepId, Long approverId, ApprovalActionDto dto) {
+        AppUser approver = appUserRepository.findById(approverId)
+                .orElseThrow(()-> new IllegalArgumentException("Kullanıcı bulunamadı: " + approverId));
+
         if (dto.getComment() == null || dto.getComment().isBlank()) {
             throw new IllegalArgumentException("Red işleminde açıklama zorunludur");
         }
@@ -46,12 +51,14 @@ public class ApprovalServiceImpl implements ApprovalService {
         step.setActedAt(LocalDateTime.now());
         step.setComment(dto.getComment());
         step.getRequest().setStatus(RequestStatus.REJECTED);
-        approvalStepRepository.save(step);
+
     }
 
     @Override
     @Transactional
-    public void approveStep(Long stepId, AppUser approver, ApprovalActionDto dto) {
+    public void approveStep(Long stepId, Long approverId, ApprovalActionDto dto) {
+        AppUser approver = appUserRepository.findById(approverId)
+                .orElseThrow(()-> new IllegalArgumentException("Kullanıcı bulunamadı: " + approverId));
         ApprovalStep step = getPendingStepAndValidate(stepId, approver);
         step.setStatus(ApprovalStepStatus.APPROVED);
         step.setAssignedApprover(approver);
@@ -64,12 +71,16 @@ public class ApprovalServiceImpl implements ApprovalService {
         if (allApproved) {
             request.setStatus(RequestStatus.APPROVED);
         }
-        approvalStepRepository.save(step);
+
 
     }
 
     @Override
-    public List<PendingApprovalStepResponseDto> getPendingStepsForApprover(AppUser approver) {
+    @Transactional(readOnly = true)
+    public List<PendingApprovalStepResponseDto> getPendingStepsForApprover(Long approverId) {
+        AppUser approver = appUserRepository.findById(approverId)
+                .orElseThrow(()-> new IllegalArgumentException("Kullanıcı bulunamadı: " + approverId));
+
         List<RoleName> approverRoles = approver.getRoles().stream()
                 .map(role -> role.getName()).toList();
         List<ApprovalStep> pendingSteps = approvalStepRepository.
