@@ -94,7 +94,7 @@ class ApprovalServiceImplTest {
         step1.setRequiredRole(RoleName.MANAGER);
         step1.setRequest(existingRequest);
 
-        existingRequest.getApprovalSteps().add(step1);   // TEK adım var
+        existingRequest.getApprovalSteps().add(step1);
 
         when(appUserRepository.findById(1L)).thenReturn(Optional.of(managerUser));
         when(approvalStepRepository.findById(10L)).thenReturn(Optional.of(step1));
@@ -102,7 +102,7 @@ class ApprovalServiceImplTest {
         approvalService.approveStep(10L, 1L, new ApprovalActionDto("Uygun"));
 
         assertEquals(ApprovalStepStatus.APPROVED, step1.getStatus());
-        assertEquals(RequestStatus.APPROVED, existingRequest.getStatus());   // tüm adımlar bitti, talep APPROVED
+        assertEquals(RequestStatus.APPROVED, existingRequest.getStatus());
     }
 
     @Test
@@ -151,7 +151,7 @@ class ApprovalServiceImplTest {
     void approveStep_shouldThrowException_whenStepAlreadyProcessed() {
         ApprovalStep step1 = new ApprovalStep();
         step1.setId(10L);
-        step1.setStatus(ApprovalStepStatus.APPROVED);   // zaten işlenmiş
+        step1.setStatus(ApprovalStepStatus.APPROVED);
         step1.setRequiredRole(RoleName.MANAGER);
 
         when(appUserRepository.findById(1L)).thenReturn(Optional.of(managerUser));
