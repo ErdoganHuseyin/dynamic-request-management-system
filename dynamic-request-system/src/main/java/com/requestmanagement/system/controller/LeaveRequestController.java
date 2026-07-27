@@ -1,0 +1,45 @@
+package com.requestmanagement.system.controller;
+
+import com.requestmanagement.system.dto.request.LeaveRequestCreateDto;
+import com.requestmanagement.system.dto.response.LeaveRequestResponseDto;
+import com.requestmanagement.system.service.LeaveRequestService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/leave-requests")
+@RequiredArgsConstructor
+public class LeaveRequestController {
+    private final LeaveRequestService leaveRequestService;
+
+
+    @PostMapping
+
+
+    public ResponseEntity<LeaveRequestResponseDto> createDraft(@RequestBody LeaveRequestCreateDto dto, @RequestParam Long requesterId) {
+        LeaveRequestResponseDto result = leaveRequestService.createDraft(dto, requesterId);
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @PostMapping("/{id}/submit")
+    public ResponseEntity<LeaveRequestResponseDto> submit(@PathVariable Long id, @RequestParam Long requesterId) {
+
+        LeaveRequestResponseDto result = leaveRequestService.submit(id,requesterId);
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<LeaveRequestResponseDto> getById(@PathVariable Long id) {
+
+        return ResponseEntity.ok(leaveRequestService.getById(id));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<LeaveRequestResponseDto>> getMyRequests(@RequestParam Long requesterId) {
+        return ResponseEntity.ok(leaveRequestService.getMyRequests(requesterId));
+    }
+}
