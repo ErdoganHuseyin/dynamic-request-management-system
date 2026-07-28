@@ -6,9 +6,14 @@ import com.requestmanagement.system.entity.AppUser;
 import com.requestmanagement.system.entity.EquipmentRequest;
 import com.requestmanagement.system.entity.enums.ItemType;
 import com.requestmanagement.system.entity.enums.RequestStatus;
+import com.requestmanagement.system.exception.InvalidRequestStateException;
+import com.requestmanagement.system.exception.RequestNotFoundException;
+import com.requestmanagement.system.exception.UnauthorizedRequestException;
+import com.requestmanagement.system.exception.UserNotFoundException;
 import com.requestmanagement.system.mapper.EquipmentRequestMapper;
 import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.repository.EquipmentRequestRepository;
+import com.requestmanagement.system.service.ApproverResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -26,6 +31,7 @@ class EquipmentRequestServiceImplTest {
     @Mock private EquipmentRequestRepository equipmentRequestRepository;
     @Mock private AppUserRepository appUserRepository;
     @Mock private EquipmentRequestMapper equipmentRequestMapper;
+    @Mock private ApproverResolver approverResolver;
     @InjectMocks private EquipmentRequestServiceImpl equipmentRequestService;
 
     private AppUser testUser1;
@@ -39,6 +45,7 @@ class EquipmentRequestServiceImplTest {
 
         testUser2 = new AppUser();
         testUser2.setId(2L);
+        lenient().when(approverResolver.resolveApprover(any(), any())).thenReturn(testUser2);
     }
 
     @Test
@@ -95,7 +102,7 @@ class EquipmentRequestServiceImplTest {
         existingRequest.setCostCategory(ItemType.CABLE.costCategory());
 
         when(equipmentRequestRepository.findById(5L)).thenReturn(Optional.of(existingRequest));
-        assertThrows(IllegalStateException.class,() -> {
+        assertThrows(InvalidRequestStateException.class,() -> {
             equipmentRequestService.submit(5L,1L);
         });
     }
@@ -106,7 +113,7 @@ class EquipmentRequestServiceImplTest {
 
         when(equipmentRequestRepository.findById(5L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class,() -> {
+        assertThrows(RequestNotFoundException.class,() -> {
             equipmentRequestService.submit(5L,1L);
         } );
     }
@@ -120,7 +127,7 @@ class EquipmentRequestServiceImplTest {
 
         when(equipmentRequestRepository.findById(5L)).thenReturn(Optional.of(existingRequest));
 
-        assertThrows(IllegalArgumentException.class,()-> {
+        assertThrows(UnauthorizedRequestException.class,()-> {
             equipmentRequestService.submit(5L,1L);
         });
 
@@ -181,7 +188,7 @@ class EquipmentRequestServiceImplTest {
     void getById_shouldThrowException_whenRequestNotFound() {
         when(equipmentRequestRepository.findById(5L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(RequestNotFoundException.class, () -> {
             equipmentRequestService.getById(5L);
         });
     }
@@ -202,7 +209,7 @@ class EquipmentRequestServiceImplTest {
     void getMyRequests_shouldThrowException_whenUserNotFound() {
         when(appUserRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(UserNotFoundException.class, () -> {
             equipmentRequestService.getMyRequests(1L);
         });
     }

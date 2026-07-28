@@ -9,5 +9,6 @@ import java.util.List;
 
 public interface ApprovalStepRepository extends JpaRepository<ApprovalStep,Long> {
     List<ApprovalStep> findByRequiredRoleInAndStatus(List<RoleName> roles, ApprovalStepStatus status);
+    List<ApprovalStep> findByAssignedApproverIdAndStatus(Long assignedApproverId, ApprovalStepStatus status);
 
 }

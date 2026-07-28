@@ -10,9 +10,14 @@ import com.requestmanagement.system.entity.enums.ApprovalStepStatus;
 import com.requestmanagement.system.entity.enums.LeaveType;
 import com.requestmanagement.system.entity.enums.RequestStatus;
 import com.requestmanagement.system.entity.enums.RoleName;
+import com.requestmanagement.system.exception.InvalidRequestStateException;
+import com.requestmanagement.system.exception.RequestNotFoundException;
+import com.requestmanagement.system.exception.UnauthorizedRequestException;
+import com.requestmanagement.system.exception.UserNotFoundException;
 import com.requestmanagement.system.mapper.LeaveRequestMapper;
 import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.repository.LeaveRequestRepository;
+import com.requestmanagement.system.service.ApproverResolver;
 import com.requestmanagement.system.service.LeaveRequestService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -29,15 +34,16 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
     private final LeaveRequestRepository leaveRequestRepository;
     private final AppUserRepository appUserRepository;
     private final LeaveRequestMapper leaveRequestMapper;
+    private final ApproverResolver approverResolver;
 
     @Override
     public LeaveRequestResponseDto createDraft(LeaveRequestCreateDto dto, Long requesterId) {
         AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı: " + requesterId));
+                .orElseThrow(() -> new UserNotFoundException("Kullanıcı bulunamadı: " + requesterId));
 
         if(dto.getLeaveType() == LeaveType.ADMINISTRATIVE && !requester.hasRole(RoleName.MANAGER)
                 &&  !requester.hasRole(RoleName.COMPANY_ADMIN)){
-            throw new IllegalArgumentException("İdari izni sadece Manager veya Company Admin oluşturabilir");
+            throw new UnauthorizedRequestException("İdari izni sadece Manager veya Company Admin oluşturabilir");
         }
     LeaveRequest request = new LeaveRequest();
     request.setLeaveType(dto.getLeaveType());
@@ -53,11 +59,13 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
     }
 
     private ApprovalStep buildStep(Request request,RoleName role,int sequence){
+        AppUser approver = approverResolver.resolveApprover(request.getRequester(),role);
         return ApprovalStep.builder()
                 .request(request)
                 .requiredRole(role)
                 .sequence(sequence)
-                .status(ApprovalStepStatus.PENDING)
+                .status(sequence == 1 ? ApprovalStepStatus.PENDING : ApprovalStepStatus.WAITING)
+                .assignedApprover(approver)
                 .build();
     }
     private void buildApprovalChain(LeaveRequest request){
@@ -91,13 +99,13 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
     @Transactional
     public LeaveRequestResponseDto submit(Long requestId,Long requesterId){
 LeaveRequest request = leaveRequestRepository.findById(requestId)
-            .orElseThrow(()-> new IllegalArgumentException("Talep bulunamadı: " + requestId));
+            .orElseThrow(()-> new RequestNotFoundException("Talep bulunamadı: " + requestId));
 
 if(!request.getRequester().getId().equals(requesterId)){
-    throw new IllegalArgumentException("Bu talebi submit etme yetkiniz yok");
+    throw new UnauthorizedRequestException("Bu talebi submit etme yetkiniz yok");
 }
     if (request.getStatus() != RequestStatus.DRAFT){
-        throw new IllegalStateException("Sadece taslak durumundaki talepler gönderilebilir");
+        throw new InvalidRequestStateException("Sadece taslak durumundaki talepler gönderilebilir");
     }
 
     buildApprovalChain(request);
@@ -113,7 +121,7 @@ if(!request.getRequester().getId().equals(requesterId)){
     @Transactional(readOnly = true)
     public List<LeaveRequestResponseDto> getMyRequests(Long requesterId) {
         AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı: " + requesterId));
+                .orElseThrow(() -> new UserNotFoundException("Kullanıcı bulunamadı: " + requesterId));
 
         return leaveRequestRepository.findByRequester(requester).stream()
            .map(request -> this.leaveRequestMapper.toResponseDto(request)).toList();
@@ -123,7 +131,7 @@ if(!request.getRequester().getId().equals(requesterId)){
     @Transactional(readOnly = true)
     public LeaveRequestResponseDto getById(Long id) {
         LeaveRequest request = leaveRequestRepository.findById(id)
-                .orElseThrow(()-> new IllegalArgumentException("Talep bulunamadı: " +id));
+                .orElseThrow(()-> new RequestNotFoundException("Talep bulunamadı: " +id));
         return leaveRequestMapper.toResponseDto(request);
     }
 }

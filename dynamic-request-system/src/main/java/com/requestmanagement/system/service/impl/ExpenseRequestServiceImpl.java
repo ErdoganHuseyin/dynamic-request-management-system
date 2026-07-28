@@ -8,9 +8,11 @@ import com.requestmanagement.system.entity.ExpenseRequest;
 import com.requestmanagement.system.entity.enums.ApprovalStepStatus;
 import com.requestmanagement.system.entity.enums.RequestStatus;
 import com.requestmanagement.system.entity.enums.RoleName;
+import com.requestmanagement.system.exception.*;
 import com.requestmanagement.system.mapper.ExpenseRequestMapper;
 import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.repository.ExpenseRequestRepository;
+import com.requestmanagement.system.service.ApproverResolver;
 import com.requestmanagement.system.service.ExpenseRequestService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,11 +28,12 @@ public class ExpenseRequestServiceImpl implements ExpenseRequestService {
    private final ExpenseRequestRepository expenseRequestRepository;
    private final AppUserRepository appUserRepository;
    private final ExpenseRequestMapper expenseRequestMapper;
+    private final ApproverResolver approverResolver;
 
     @Override
     public ExpenseRequestResponseDto createDraft(ExpenseRequestCreateDto dto, Long requesterId) {
         AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı: " + requesterId));
+                .orElseThrow(() -> new UserNotFoundException("Kullanıcı bulunamadı: " + requesterId));
 
         ExpenseRequest request = new ExpenseRequest();
         request.setRequester(requester);
@@ -45,11 +48,13 @@ public class ExpenseRequestServiceImpl implements ExpenseRequestService {
     }
 
     private ApprovalStep buildStep(ExpenseRequest request, RoleName role,int sequence){
+        AppUser approver = approverResolver.resolveApprover(request.getRequester(),role);
         return  ApprovalStep.builder()
                 .request(request)
                 .sequence(sequence)
-                .status(ApprovalStepStatus.PENDING)
+                .status(sequence == 1 ? ApprovalStepStatus.PENDING : ApprovalStepStatus.WAITING)
                 .requiredRole(role)
+                .assignedApprover(approver)
                 .build();
     }
 
@@ -89,14 +94,14 @@ public class ExpenseRequestServiceImpl implements ExpenseRequestService {
     @Transactional
     public ExpenseRequestResponseDto submit(Long requestId,Long requesterId) {
         ExpenseRequest request = expenseRequestRepository.findById(requestId)
-                .orElseThrow(()-> new IllegalArgumentException("Talep bulunamadı: " + requestId));
+                .orElseThrow(()-> new RequestNotFoundException("Talep bulunamadı: " + requestId));
 
         if(!request.getRequester().getId().equals(requesterId)){
-            throw new IllegalArgumentException("Bu talebi submit etme yetkiniz yok");
+            throw new UnauthorizedRequestException("Bu talebi submit etme yetkiniz yok");
         }
 
         if(request.getStatus() != RequestStatus.DRAFT){
-            throw new IllegalStateException("Sadece taslak durumundaki talepler gönderilebilir");
+            throw new InvalidRequestStateException("Sadece taslak durumundaki talepler gönderilebilir");
         }
 
         buildApprovalChain(request);
@@ -113,7 +118,7 @@ public class ExpenseRequestServiceImpl implements ExpenseRequestService {
     @Transactional(readOnly = true)
     public ExpenseRequestResponseDto getById(Long id) {
         ExpenseRequest request = expenseRequestRepository.findById(id).
-                orElseThrow(() -> new IllegalArgumentException("Talep bulunamadı: " + id));
+                orElseThrow(() -> new RequestNotFoundException("Talep bulunamadı: " + id));
         return  expenseRequestMapper.toResponseDto(request);
     }
 
@@ -121,7 +126,7 @@ public class ExpenseRequestServiceImpl implements ExpenseRequestService {
     @Transactional(readOnly = true)
     public List<ExpenseRequestResponseDto> getMyRequests(Long requesterId) {
         AppUser requester = appUserRepository.findById(requesterId)
-                .orElseThrow(() -> new IllegalArgumentException("Kullanıcı bulunamadı: " + requesterId));
+                .orElseThrow(() -> new UserNotFoundException("Kullanıcı bulunamadı: " + requesterId));
 
         return expenseRequestRepository.findByRequester(requester).stream()
                 .map(request ->this.expenseRequestMapper.toResponseDto(request)).toList();

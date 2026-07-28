@@ -3,6 +3,7 @@ package com.requestmanagement.system.controller;
 import com.requestmanagement.system.dto.request.EquipmentRequestCreateDto;
 import com.requestmanagement.system.dto.response.EquipmentRequestResponseDto;
 import com.requestmanagement.system.service.EquipmentRequestService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,7 @@ public class EquipmentRequestController {
     private final EquipmentRequestService equipmentRequestService;
 
     @PostMapping
-    public ResponseEntity<EquipmentRequestResponseDto> createDraft(@RequestBody EquipmentRequestCreateDto dto, @RequestParam Long requesterId) {
+    public ResponseEntity<EquipmentRequestResponseDto> createDraft(@Valid  @RequestBody EquipmentRequestCreateDto dto, @RequestParam Long requesterId) {
 
         EquipmentRequestResponseDto result = equipmentRequestService.createDraft(dto, requesterId);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);

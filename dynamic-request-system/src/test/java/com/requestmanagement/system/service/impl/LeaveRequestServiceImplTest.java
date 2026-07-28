@@ -7,9 +7,14 @@ import com.requestmanagement.system.entity.LeaveRequest;
 import com.requestmanagement.system.entity.enums.LeaveType;
 import com.requestmanagement.system.entity.enums.RequestStatus;
 import com.requestmanagement.system.entity.enums.RoleName;
+import com.requestmanagement.system.exception.InvalidRequestStateException;
+import com.requestmanagement.system.exception.RequestNotFoundException;
+import com.requestmanagement.system.exception.UnauthorizedRequestException;
+import com.requestmanagement.system.exception.UserNotFoundException;
 import com.requestmanagement.system.mapper.LeaveRequestMapper;
 import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.repository.LeaveRequestRepository;
+import com.requestmanagement.system.service.ApproverResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -29,12 +34,11 @@ class LeaveRequestServiceImplTest {
 
     @Mock
     private LeaveRequestRepository leaveRequestRepository;
-
     @Mock
     private AppUserRepository appUserRepository;
-
     @Mock
     private LeaveRequestMapper leaveRequestMapper;
+    @Mock private ApproverResolver approverResolver;
 
     @InjectMocks
     private LeaveRequestServiceImpl leaveRequestService;
@@ -49,6 +53,7 @@ class LeaveRequestServiceImplTest {
 
         testUser2 = new AppUser();
         testUser2.setId(2L);
+        lenient().when(approverResolver.resolveApprover(any(), any())).thenReturn(testUser2);
 
     }
 
@@ -103,7 +108,7 @@ class LeaveRequestServiceImplTest {
 
         when(leaveRequestRepository.findById(5L)).thenReturn(Optional.of(existingRequest));
 
-        assertThrows(IllegalStateException.class, () -> {
+        assertThrows(InvalidRequestStateException.class, () -> {
             leaveRequestService.submit(5L, 1L);
         });
     }
@@ -111,7 +116,7 @@ class LeaveRequestServiceImplTest {
     @Test
     void submit_shouldThrowException_whenRequestNotFound() {
         when(leaveRequestRepository.findById(5L)).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(RequestNotFoundException.class, () -> {
             leaveRequestService.submit(5L, 1L);
         });
     }
@@ -119,8 +124,6 @@ class LeaveRequestServiceImplTest {
 
     @Test
     void submit_shouldThrowException_whenUserIsNotOwner() {
-        // ARRANGE:
-        // 1. Başka bir kullanıcı oluştur (örneğin ID=2L olan)
         LeaveRequest existingRequest = new LeaveRequest();
         existingRequest.setId(5L);
         existingRequest.setStatus(RequestStatus.DRAFT);
@@ -128,7 +131,7 @@ class LeaveRequestServiceImplTest {
 
         when(leaveRequestRepository.findById(5L)).thenReturn(Optional.of(existingRequest));
 
-         assertThrows(IllegalArgumentException.class, () -> {
+         assertThrows(UnauthorizedRequestException.class, () -> {
             leaveRequestService.submit(5L, 1L);
         });
     }
@@ -246,7 +249,7 @@ class LeaveRequestServiceImplTest {
     void getById_shouldThrowException_whenRequestNotFound() {
         when(leaveRequestRepository.findById(5L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(RequestNotFoundException.class, () -> {
             leaveRequestService.getById(5L);
         });
     }
@@ -267,7 +270,7 @@ class LeaveRequestServiceImplTest {
     void getMyRequests_shouldThrowException_whenUserNotFound() {
         when(appUserRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(UserNotFoundException.class, () -> {
             leaveRequestService.getMyRequests(1L);
         });
     }

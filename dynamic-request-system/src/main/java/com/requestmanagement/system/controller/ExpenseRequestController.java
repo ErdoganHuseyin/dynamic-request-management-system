@@ -3,6 +3,7 @@ package com.requestmanagement.system.controller;
 import com.requestmanagement.system.dto.request.ExpenseRequestCreateDto;
 import com.requestmanagement.system.dto.response.ExpenseRequestResponseDto;
 import com.requestmanagement.system.service.ExpenseRequestService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,7 +19,7 @@ public class ExpenseRequestController {
 
 
     @PostMapping
-    public ResponseEntity<ExpenseRequestResponseDto> createDraft(@RequestBody ExpenseRequestCreateDto dto, @RequestParam Long requesterId) {
+    public ResponseEntity<ExpenseRequestResponseDto> createDraft(@Valid @RequestBody ExpenseRequestCreateDto dto, @RequestParam Long requesterId) {
         ExpenseRequestResponseDto result = expenseRequestService.createDraft(dto, requesterId);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }

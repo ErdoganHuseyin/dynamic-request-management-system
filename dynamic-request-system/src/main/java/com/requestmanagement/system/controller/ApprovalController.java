@@ -1,8 +1,10 @@
 package com.requestmanagement.system.controller;
 
 import com.requestmanagement.system.dto.request.ApprovalActionDto;
+import com.requestmanagement.system.dto.request.RejectRequestDto;
 import com.requestmanagement.system.dto.response.PendingApprovalStepResponseDto;
 import com.requestmanagement.system.service.ApprovalService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +24,7 @@ public ResponseEntity<Void> approve(@PathVariable Long id, @RequestBody Approval
     return ResponseEntity.ok().build();
 }
     @PostMapping("/{id}/reject")
-public ResponseEntity<Void> reject(@PathVariable Long id,@RequestBody ApprovalActionDto dto,@RequestParam Long approverId){
+public ResponseEntity<Void> reject(@PathVariable Long id, @Valid  @RequestBody RejectRequestDto dto, @RequestParam Long approverId){
 
         approvalService.rejectStep(id,approverId,dto);
         return ResponseEntity.ok().build();
@@ -30,7 +32,7 @@ public ResponseEntity<Void> reject(@PathVariable Long id,@RequestBody ApprovalAc
 
 @GetMapping("/pending")
 public ResponseEntity<List<PendingApprovalStepResponseDto>> getPendingSteps(@RequestParam Long approverId){
-
-        return ResponseEntity.ok(approvalService.getPendingStepsForApprover(approverId));
+      List<PendingApprovalStepResponseDto> pendingSteps = approvalService.getPendingStepsForApprover(approverId);
+        return ResponseEntity.ok(pendingSteps);
 }
 }

@@ -3,6 +3,7 @@ package com.requestmanagement.system.controller;
 import com.requestmanagement.system.dto.request.LeaveRequestCreateDto;
 import com.requestmanagement.system.dto.response.LeaveRequestResponseDto;
 import com.requestmanagement.system.service.LeaveRequestService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,7 +21,7 @@ public class LeaveRequestController {
     @PostMapping
 
 
-    public ResponseEntity<LeaveRequestResponseDto> createDraft(@RequestBody LeaveRequestCreateDto dto, @RequestParam Long requesterId) {
+    public ResponseEntity<LeaveRequestResponseDto> createDraft(@Valid  @RequestBody LeaveRequestCreateDto dto, @RequestParam Long requesterId) {
         LeaveRequestResponseDto result = leaveRequestService.createDraft(dto, requesterId);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }

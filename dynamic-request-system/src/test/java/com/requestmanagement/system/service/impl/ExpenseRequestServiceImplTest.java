@@ -6,9 +6,14 @@ import com.requestmanagement.system.entity.AppUser;
 import com.requestmanagement.system.entity.ExpenseRequest;
 import com.requestmanagement.system.entity.enums.ExpenseCategory;
 import com.requestmanagement.system.entity.enums.RequestStatus;
+import com.requestmanagement.system.exception.InvalidRequestStateException;
+import com.requestmanagement.system.exception.RequestNotFoundException;
+import com.requestmanagement.system.exception.UnauthorizedRequestException;
+import com.requestmanagement.system.exception.UserNotFoundException;
 import com.requestmanagement.system.mapper.ExpenseRequestMapper;
 import com.requestmanagement.system.repository.AppUserRepository;
 import com.requestmanagement.system.repository.ExpenseRequestRepository;
+import com.requestmanagement.system.service.ApproverResolver;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
@@ -28,6 +33,7 @@ class ExpenseRequestServiceImplTest {
     @Mock private ExpenseRequestRepository expenseRequestRepository;
     @Mock private AppUserRepository appUserRepository;
     @Mock private ExpenseRequestMapper expenseRequestMapper;
+    @Mock private ApproverResolver approverResolver;
     @InjectMocks private ExpenseRequestServiceImpl expenseRequestService;
 
     private AppUser testUser1;
@@ -41,6 +47,7 @@ class ExpenseRequestServiceImplTest {
 
         testUser2 = new AppUser();
         testUser2.setId(2L);
+        lenient().when(approverResolver.resolveApprover(any(), any())).thenReturn(testUser2);
     }
 
     @Test
@@ -98,7 +105,7 @@ void submit_shouldSucceed_whenRequestIsValid(){
         existingRequest.setAmount(new BigDecimal(1000));
         when(expenseRequestRepository.findById(5L)).thenReturn(Optional.of(existingRequest));
 
-        assertThrows(IllegalStateException.class,() ->{
+        assertThrows(InvalidRequestStateException.class,() ->{
             expenseRequestService.submit(5L,1L);
         });
     }
@@ -107,7 +114,7 @@ void submit_shouldSucceed_whenRequestIsValid(){
     void submit_shouldThrowException_whenRequestNotFound(){
         when(expenseRequestRepository.findById(5L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class,()->{
+        assertThrows(RequestNotFoundException.class,()->{
             expenseRequestService.submit(5L,1L);
         });
     }
@@ -121,7 +128,7 @@ existingRequest.setStatus(RequestStatus.DRAFT);
 
 when(expenseRequestRepository.findById(5L)).thenReturn(Optional.of(existingRequest));
 
-assertThrows(IllegalArgumentException.class,()-> {
+assertThrows(UnauthorizedRequestException.class,()-> {
     expenseRequestService.submit(5L,1L);
 });
 
@@ -224,7 +231,7 @@ assertThrows(IllegalArgumentException.class,()-> {
     void getById_shouldThrowException_whenRequestNotFound() {
         when(expenseRequestRepository.findById(5L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(RequestNotFoundException.class, () -> {
             expenseRequestService.getById(5L);
         });
     }
@@ -245,7 +252,7 @@ assertThrows(IllegalArgumentException.class,()-> {
     void getMyRequests_shouldThrowException_whenUserNotFound() {
         when(appUserRepository.findById(1L)).thenReturn(Optional.empty());
 
-        assertThrows(IllegalArgumentException.class, () -> {
+        assertThrows(UserNotFoundException.class, () -> {
             expenseRequestService.getMyRequests(1L);
         });
     }
