@@ -53,4 +53,7 @@ public class ApprovalStep {
     @Column(name = "acted_at")
     private LocalDateTime actedAt;
 
+    @Version
+    private Long version;
+
 }

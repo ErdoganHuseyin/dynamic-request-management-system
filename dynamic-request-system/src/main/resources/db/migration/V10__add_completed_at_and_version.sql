@@ -1,0 +1,2 @@
+ALTER TABLE requests ADD COLUMN completed_at DATETIME;
+ALTER TABLE approval_steps ADD COLUMN version BIGINT DEFAULT 0;

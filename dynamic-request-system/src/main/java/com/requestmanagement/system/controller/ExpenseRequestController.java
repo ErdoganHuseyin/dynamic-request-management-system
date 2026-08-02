@@ -2,6 +2,7 @@ package com.requestmanagement.system.controller;
 
 import com.requestmanagement.system.dto.request.ExpenseRequestCreateDto;
 import com.requestmanagement.system.dto.response.ExpenseRequestResponseDto;
+import com.requestmanagement.system.service.CurrentUserProvider;
 import com.requestmanagement.system.service.ExpenseRequestService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,16 +17,19 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ExpenseRequestController {
     private final ExpenseRequestService expenseRequestService;
+    private final CurrentUserProvider currentUserProvider;
 
 
     @PostMapping
-    public ResponseEntity<ExpenseRequestResponseDto> createDraft(@Valid @RequestBody ExpenseRequestCreateDto dto, @RequestParam Long requesterId) {
+    public ResponseEntity<ExpenseRequestResponseDto> createDraft(@Valid @RequestBody ExpenseRequestCreateDto dto) {
+        Long requesterId = currentUserProvider.getCurrentUserId();
         ExpenseRequestResponseDto result = expenseRequestService.createDraft(dto, requesterId);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @PostMapping("/{id}/submit")
-    public ResponseEntity<ExpenseRequestResponseDto> submit(@PathVariable Long id,@RequestParam Long requesterId) {
+    public ResponseEntity<ExpenseRequestResponseDto> submit(@PathVariable Long id) {
+        Long requesterId = currentUserProvider.getCurrentUserId();
         ExpenseRequestResponseDto result = expenseRequestService.submit(id,requesterId);
         return ResponseEntity.ok(result);
     }
@@ -36,7 +40,8 @@ public class ExpenseRequestController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ExpenseRequestResponseDto>> getMyRequests(@RequestParam Long requesterId) {
+    public ResponseEntity<List<ExpenseRequestResponseDto>> getMyRequests() {
+        Long requesterId = currentUserProvider.getCurrentUserId();
         return ResponseEntity.ok(expenseRequestService.getMyRequests(requesterId));
     }
 
