@@ -55,4 +55,6 @@ public abstract class Request {
     @OrderBy("sequence ASC")
     private List<ApprovalStep> approvalSteps = new ArrayList<>();
 
+    private LocalDateTime completedAt;
+
 }

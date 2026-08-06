@@ -2,7 +2,9 @@ package com.requestmanagement.system.controller;
 
 import com.requestmanagement.system.dto.request.EquipmentRequestCreateDto;
 import com.requestmanagement.system.dto.response.EquipmentRequestResponseDto;
+import com.requestmanagement.system.service.CurrentUserProvider;
 import com.requestmanagement.system.service.EquipmentRequestService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,16 +17,18 @@ import java.util.List;
 @RequiredArgsConstructor
 public class EquipmentRequestController {
     private final EquipmentRequestService equipmentRequestService;
+    private final CurrentUserProvider currentUserProvider;
 
     @PostMapping
-    public ResponseEntity<EquipmentRequestResponseDto> createDraft(@RequestBody EquipmentRequestCreateDto dto, @RequestParam Long requesterId) {
-
+    public ResponseEntity<EquipmentRequestResponseDto> createDraft(@Valid  @RequestBody EquipmentRequestCreateDto dto) {
+        Long requesterId = currentUserProvider.getCurrentUserId();
         EquipmentRequestResponseDto result = equipmentRequestService.createDraft(dto, requesterId);
         return ResponseEntity.status(HttpStatus.CREATED).body(result);
     }
 
     @PostMapping("/{id}/submit")
-    public ResponseEntity<EquipmentRequestResponseDto> submit(@PathVariable Long id,@RequestParam Long requesterId) {
+    public ResponseEntity<EquipmentRequestResponseDto> submit(@PathVariable Long id) {
+        Long requesterId = currentUserProvider.getCurrentUserId();
         EquipmentRequestResponseDto result = equipmentRequestService.submit(id,requesterId);
         return ResponseEntity.ok(result);
     }
@@ -34,8 +38,8 @@ public class EquipmentRequestController {
         return ResponseEntity.ok(equipmentRequestService.getById(id));
     }
 @GetMapping
-    public ResponseEntity<List<EquipmentRequestResponseDto>> getMyRequests(@RequestParam Long requesterId) {
-
+    public ResponseEntity<List<EquipmentRequestResponseDto>> getMyRequests() {
+        Long requesterId = currentUserProvider.getCurrentUserId();
         return ResponseEntity.ok(equipmentRequestService.getMyRequests(requesterId));
     }
 }

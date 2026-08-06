@@ -45,19 +45,29 @@ Spring Boot backend sistemi geliştirilecektir.
 | leaveType | Eşik / Kural | 1. Onaycı | 2. Onaycı | Not |
 |---|---|---|---|---|
 | ANNUAL_LEAVE | ≤ 3 gün | Manager | — | Manager onaylarsa direkt APPROVED |
-| ANNUAL_LEAVE | > 3 gün | Manager | HR Specialist | İkisi de şart, biri reddederse DECLINED |
+| ANNUAL_LEAVE | > 3 gün | Manager | HR Specialist | İkisi de şart, biri reddederse REJECTED|
 | CASUAL_LEAVE | Gün sınırı yok | Manager | — | Tek onay yeterli |
-| SICK_LEAVE | Gün sınırı yok | — (Manager atlanır) | HR Specialist | Sağlık konusu doğrudan İK'ya gider, rapor kontrolü |
-| ADMINISTRATIVE | Gün sınırı yok | — (Employee açamaz) | Company Admin | Rol kontrolü: Employee bu talebi oluşturursa sistem hata döner. Sadece Manager/Company Admin oluşturabilir, oluşturulduğu an APPROVED sayılır |
-| MATERNITY_LEAVE | Yasal süre | — (Manager atlanır) | HR Specialist + Company Admin | İkisi de onay vermeli |
+| SICK_LEAVE | Gün sınırı yok | HR Specialist | — | Sağlık konusu doğrudan İK'ya gider, rapor kontrolü |
+| ADMINISTRATIVE | Gün sınırı yok | — | — | Rol kontrolü: Employee bu talebi oluşturursa sistem hata döner. Sadece Manager/Company Admin oluşturabilir, oluşturulduğu an APPROVED sayılır |
+| MATERNITY_LEAVE | Yasal süre | HR Specialist | Company Admin | İkisi de onay vermeli |
  
-#### Onay Zinciri
- 
-- **Kısa süreli Annual Leave (≤3 gün) / Casual Leave:** `DRAFT` → `PENDING_MANAGER` → `APPROVED` (Manager reddederse `DECLINED`)
-- **Uzun süreli Annual Leave (>3 gün):** `DRAFT` → `PENDING_MANAGER` → `PENDING_HR` → `APPROVED` (Manager veya HR reddederse `DECLINED`)
-- **Maternity Leave:** `DRAFT` → `PENDING_HR` → `PENDING_ADMIN` → `APPROVED` (HR veya Company Admin  reddederse `DECLINED`)
-- **Sick Leave:** `DRAFT` → `PENDING_HR` (Manager atlanır) → `APPROVED` (HR reddederse `DECLINED`)
-- **Administrative Leave:** `DRAFT` → submit edildiği an `APPROVED` (sadece Manager/Company Admin oluşturabilir, ekstra onay adımı yok)
+#### Onay Zinciri (Dinamik Adım Akışı)
+
+- **Kısa süreli Annual Leave (≤3 gün) / Casual Leave:** 
+  `DRAFT` → `submit()` → 1. Adım (`MANAGER`: `PENDING`) → Onay: `APPROVED` (Red: `REJECTED`)
+
+- **Uzun süreli Annual Leave (>3 gün):** 
+  `DRAFT` → `submit()` → 1. Adım (`MANAGER`: `PENDING`), 2. Adım (`HR_SPECIALIST`: `WAITING`) → 1. Adım Onaylanırsa 2. Adım `PENDING` olur → İkisi de Onaylarsa: `APPROVED` (Herhangi biri reddederse: Reddedilen adım `REJECTED`, sonraki adımlar `SKIPPED`, Talep: `REJECTED`)
+
+- **Maternity Leave:** 
+  `DRAFT` → `submit()` → 1. Adım (`HR_SPECIALIST`: `PENDING`), 2. Adım (`COMPANY_ADMIN`: `WAITING`) → Sırayla Onay: `APPROVED` (Herhangi biri reddederse: `REJECTED`)
+
+- **Sick Leave:** 
+  `DRAFT` → `submit()` → 1. Adım (`HR_SPECIALIST`: `PENDING`) *(Manager atlanır)* → Onay: `APPROVED` (Red: `REJECTED`)
+
+- **Administrative Leave:** 
+  `DRAFT` → `submit()` → Doğrudan `APPROVED` *(Sadece Manager/Company Admin oluşturabilir, onay adımı oluşturulmaz)*
+
 ### 4.2 Expense Request (Masraf Talebi)
  
 | category | Açıklama |
@@ -83,11 +93,16 @@ Spring Boot backend sistemi geliştirilecektir.
 | ACCOMMODATION | Tutar farketmez | Manager | Finance Approver | Her zaman çift onay |
 | EDUCATION | Tutar farketmez | Manager | HR Specialist | Finans yerine İK — eğitim bütçesini İK yönetir |
  
-#### Onay Zinciri
- 
-- **Düşük tutarlı Meal (≤2.000 TL):** `DRAFT` → `PENDING_MANAGER` → `APPROVED` (reddedilirse `DECLINED`)
-- **Yüksek tutarlı Meal / Travel / Accommodation:** `DRAFT` → `PENDING_MANAGER` → `PENDING_FINANCE` → `APPROVED` (Manager veya Finance reddederse `DECLINED`)
-- **Education:** `DRAFT` → `PENDING_MANAGER` → `PENDING_HR` → `APPROVED` (Manager veya HR reddederse `DECLINED`)
+#### Onay Zinciri (Dinamik Adım Akışı)
+
+- **Düşük tutarlı Meal (≤2.000 TL):** 
+  `DRAFT` → `submit()` → 1. Adım (`MANAGER`: `PENDING`) → Onay: `APPROVED` (Red: `REJECTED`)
+
+- **Yüksek tutarlı Meal / Travel / Accommodation:** 
+  `DRAFT` → `submit()` → 1. Adım (`MANAGER`: `PENDING`), 2. Adım (`FINANCE_APPROVER`: `WAITING`) → Sırayla Onay: `APPROVED` (Herhangi biri reddederse: `REJECTED`)
+
+- **Education:** 
+  `DRAFT` → `submit()` → 1. Adım (`MANAGER`: `PENDING`), 2. Adım (`HR_SPECIALIST`: `WAITING`) → Sırayla Onay: `APPROVED` (Herhangi biri reddederse: `REJECTED`)
 ### 4.3 Equipment Request (Ekipman Talebi)
  
 | itemType | Maliyet Kategorisi |
@@ -104,33 +119,58 @@ Spring Boot backend sistemi geliştirilecektir.
 | Maliyet Kategorisi | 1. Onaycı | 2. Onaycı | Not |
 |---|---|---|---|
 | LOW | Manager | — | Direkt APPROVED |
-| HIGH | Manager | IT Admin | Manager onaylayınca IT Admin onayına düşer (PENDING_IT_ADMIN) |
+| HIGH | Manager | IT Admin | Manager onaylayınca IT Admin onayına düşer|
  
 > Not: itemType → Maliyet Kategorisi eşleşmesi kod içinde sabit bir `Map<ItemType, CostCategory>` ile
 > tutulur. Yeni bir ekipman tipi eklemek sadece bu mapping'e satır eklemektir, mevcut kod değişmez.
  
-#### Onay Zinciri
- 
-- **LOW maliyet:** `DRAFT` → `PENDING_MANAGER` → `APPROVED` (reddedilirse `DECLINED`)
-- **HIGH maliyet:** `DRAFT` → `PENDING_MANAGER` → `PENDING_IT_ADMIN` → `APPROVED` (Manager veya IT Admin reddederse `DECLINED`)
+#### Onay Zinciri (Dinamik Adım Akışı)
+
+- **LOW Maliyet:** 
+  `DRAFT` → `submit()` → 1. Adım (`MANAGER`: `PENDING`) → Onay: `APPROVED` (Red: `REJECTED`)
+
+- **HIGH Maliyet:** 
+  `DRAFT` → `submit()` → 1. Adım (`MANAGER`: `PENDING`), 2. Adım (`IT_ADMIN`: `WAITING`) → Sırayla Onay: `APPROVED` (Herhangi biri reddederse: `REJECTED`)
 
 
-## 5. Genel Statü Akışı 
-  
+## 5. Genel Statü Mimarisi ve Akışı
+
+Sistemde statüler **Talep Statüsü (`RequestStatus`)** ve **Adım Statüsü (`ApprovalStepStatus`)** olmak üzere iki katmanlı olarak yönetilir.
+
+### A. Talep Statüleri (`RequestStatus`)
+Talebin genel yaşam döngüsünü ifade eder:
+
 | Status | Açıklama |
 |---|---|
-| DRAFT | Talep oluşturuldu, henüz submit edilmedi. Kullanıcı bu aşamada alanları düzenleyebilir. |
-| PENDING_MANAGER | Submit edildi, Manager onayı bekliyor. |
-| PENDING_HR | HR Specialist onayı bekliyor (Manager onayından sonra, ya da bazı akışlarda doğrudan). |
-| PENDING_ADMIN | Company Admin onayı bekliyor (yalnızca Maternity Leave'de, HR'dan sonra). |
-| PENDING_FINANCE | Finance Approver onayı bekliyor (Manager onayından sonra). |
-| PENDING_IT_ADMIN | IT Admin onayı bekliyor (Manager onayından sonra). |
-| APPROVED | Süreç tamamlandı, talep onaylandı. (Terminal statü) |
-| DECLINED | Herhangi bir aşamada reddedildi, açıklama zorunlu. (Terminal statü, süreç kilitlenir) |
- 
-**Genel yaşam döngüsü mantığı:**
-1. Kullanıcı talebi oluşturur → `DRAFT` (bu aşamada kaydedilebilir, düzenlenebilir, henüz kimseye görünmez)
-2. Kullanıcı **submit** eder → talebin türüne/alt türüne göre 4.1-4.3'teki ilgili akış devreye girer, ilk `PENDING_*` statüsüne geçilir (Administrative Leave istisnası: submit anında direkt `APPROVED`)
-3. Her `PENDING_*` aşamasında yetkili kişi ya onaylar (bir sonraki `PENDING_*` statüsüne ya da `APPROVED`'a geçilir) ya da reddeder (`DECLINED`, süreç orada biter)
-4. `APPROVED` ve `DECLINED` **terminal statülerdir** — bu noktadan sonra talep değişmez 
- 
+| **DRAFT** | Talep oluşturuldu, henüz submit edilmedi. Kullanıcı bu aşamada alanları düzenleyabilir. |
+| **IN_APPROVAL** | Talep submit edildi ve onay zinciri (`ApprovalStep` adımları) oluşturuldu. En az bir adım onay bekliyor. |
+| **APPROVED** | Onay zincirindeki tüm adımlar başarıyla onaylandı (veya idari izin gibi doğrudan onaylanan durumlar). Terminal statü. |
+| **REJECTED** | Onay zincirindeki adımlardan en az biri reddedildi. Terminal statü, süreç kilitlenir. |
+
+### B. Onay Adımı Statüleri (`ApprovalStepStatus`)
+Talebe bağlı her bir `ApprovalStep` adımının durumunu ifade eder:
+
+| Step Status | Açıklama |
+|---|---|
+| **PENDING** | Onay sırası gelen aktif adım. Yalnızca bu adımdaki `assignedApprover` işlem yapabilir. |
+| **WAITING** | Onay zincirinde sırasını bekleyen sonraki adımlar. İlk adım onaylanana kadar pasiftir. |
+| **APPROVED** | İlgili adım onaycı tarafından onaylandı. |
+| **REJECTED** | İlgili adım onaycı tarafından reddedildi (Açıklama/comment zorunludur). |
+| **SKIPPED** | Herhangi bir önceki adım reddedildiği için iptal edilen ve atlanan adımlar. |
+
+---
+
+### Genel Yaşam Döngüsü Mantığı
+
+1. **Oluşturma (`DRAFT`):** Kullanıcı talebi oluşturur. Bu aşamada kaydedilebilir, düzenlenebilir, henüz kimseye görünmez.
+2. **Onaya Gönderme (`submit`):**
+   * Talep `IN_APPROVAL` statüsüne geçer.
+   * Talep tipine göre dinamik `ApprovalStep` adımları oluşturulur.
+   * 1. adım **`PENDING`**, varsa 2. ve sonraki adımlar **`WAITING`** olarak başlatılır.
+   * *(İstisna: `ADMINISTRATIVE` izni submit edildiği an adım oluşturulmaz, direkt `APPROVED` olur).*
+3. **Sıralı Onay Akışı:**
+   * Atanmış onaycı (`assignedApprover`) adımı onaylarsa; adım **`APPROVED`** olur, sıradaki `WAITING` adım **`PENDING`** durumuna çekilir.
+   * Son adım da onaylandığında talebin genel statüsü **`APPROVED`** olur.
+4. **Red Durumu:**
+   * Onaycılardan biri adımı reddederse; o adım **`REJECTED`** olur, sırasını bekleyen tüm sonraki adımlar **`SKIPPED`** olarak kapatılır ve talebin genel statüsü **`REJECTED`** olur.
+5. **Terminal Statüler:** `APPROVED` ve `REJECTED` aşamasına gelen talepler üzerinde tekrar işlem yapılamaz.
